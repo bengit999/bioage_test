@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI年龄变化模拟器 - 前后十年</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px 15px;
+        }
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .upload-area {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        #photoInput {
+            display: none; /* 隐藏原生文件选择框 */
+        }
+        .upload-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background-color: #4299e1;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 10px;
+            transition: background-color 0.3s;
+        }
+        .upload-btn:hover {
+            background-color: #3182ce;
+        }
+        .upload-tip {
+            color: #718096;
+            font-size: 14px;
+        }
+        .slider-group {
+            margin: 30px 0;
+            padding: 0 20px;
+        }
+        .slider-title {
+            color: #4a5568;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        #ageSlider {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #e2e8f0;
+            border-radius: 3px;
+            outline: none;
+        }
+        #ageSlider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4299e1;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        #ageSlider::-webkit-slider-thumb:hover {
+            background: #3182ce;
+        }
+        .age-value {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #e53e3e;
+        }
+        .generate-btn {
+            display: block;
+            width: 80%;
+            margin: 0 auto 30px;
+            padding: 14px;
+            background-color: #e53e3e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .generate-btn:hover {
+            background-color: #c53030;
+        }
+        .result-area {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .result-card {
+            text-align: center;
+            width: 100%;
+            max-width: 350px;
+        }
+        .result-title {
+            color: #2d3748;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        .img-box {
+            width: 100%;
+            height: 280px;
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .img-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: none;
+        }
+        .img-placeholder {
+            color: #718096;
+            font-size: 14px;
+        }
+        /* 加载动画 */
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4299e1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @media (max-width: 768px) {
+            .result-card {
+                max-width: 100%;
+            }
+            .img-box {
+                height: 220px;
+            }
+            .generate-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>AI年龄变化模拟器</h1>
+    <div class="container">
+        <!-- 上传/拍照区域 -->
+        <div class="upload-area">
+            <label for="photoInput" class="upload-btn">选择照片 / 直接拍照</label>
+            <input type="file" id="photoInput" accept="image/*" capture="camera" multiple="false">
+            <p class="upload-tip">支持正面清晰人脸照片（避免侧脸、遮挡、模糊）</p>
+        </div>
+
+        <!-- 年龄调整滑块 -->
+        <div class="slider-group">
+            <div class="slider-title">年龄调整：拖动滑块选择 ±10 年</div>
+            <input type="range" id="ageSlider" min="-10" max="10" value="0" step="1">
+            <div class="age-value" id="ageValue">0年（原图）</div>
+        </div>
+
+        <!-- 生成按钮 -->
+        <button class="generate-btn" onclick="generateAgeChange()">生成年龄变化照片</button>
+
+        <!-- 加载动画 -->
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p style="margin-top: 10px; color: #718096;">生成中... 请稍候</p>
+        </div>
+
+        <!-- 结果显示区域 -->
+        <div class="result-area">
+            <div class="result-card">
+                <h3 class="result-title">原图</h3>
+                <div class="img-box">
+                    <div class="img-placeholder" id="originalPlaceholder">未上传照片</div>
+                    <img id="originalImg" style="display: none;" alt="原图">
+                </div>
+            </div>
+            <div class="result-card">
+                <h3 class="result-title">变化后</h3>
+                <div class="img-box">
+                    <div class="img-placeholder" id="changedPlaceholder">生成结果将显示在这里</div>
+                    <img id="changedImg" style="display: none;" alt="变化后照片">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载腾讯云API SDK -->
+    <script src="https://cdn.tencentcloudapi.com/js/tencentcloud-sdk-nodejs/latest/tencentcloud-sdk-nodejs.js"></script>
+    <script>
+        // 全局变量：存储图片Base64编码
+        let base64Img = '';
+
+        // 1. 滑块实时更新年龄值
+        const ageSlider = document.getElementById('ageSlider');
+        const ageValue = document.getElementById('ageValue');
+        ageSlider.addEventListener('input', function() {
+            const value = parseInt(this.value);
+            if (value > 0) {
+                ageValue.textContent = `+${value}年`;
+            } else if (value < 0) {
+                ageValue.textContent = `${value}年`;
+            } else {
+                ageValue.textContent = '0年（原图）';
+            }
+        });
+
+        // 2. 上传图片并显示原图
+        const photoInput = document.getElementById('photoInput');
+        const originalImg = document.getElementById('originalImg');
+        const originalPlaceholder = document.getElementById('originalPlaceholder');
+
+        photoInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // 检查文件类型
+            const fileType = file.type;
+            if (!fileType.startsWith('image/')) {
+                alert('请上传图片文件！');
+                return;
+            }
+
+            // 检查文件大小（不超过5MB）
+            if (file.size > 5 * 1024 * 1024) {
+                alert('图片大小不能超过5MB，请选择更小的图片！');
+                return;
+            }
+
+            // 读取图片并转换为Base64
+            const reader = new FileReader();
+            reader.onload = function(res) {
+                const imgSrc = res.target.result;
+                // 显示原图，隐藏占位符
+                originalPlaceholder.style.display = 'none';
+                originalImg.style.display = 'block';
+                originalImg.src = imgSrc;
+                // 存储Base64（去掉前缀）
+                base64Img = imgSrc.split(',')[1];
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // 3. 调用腾讯云API生成年龄变化照片
+        async function generateAgeChange() {
+            // 检查是否上传图片
+            if (!base64Img) {
+                alert('请先上传照片再生成！');
+                return;
+            }
+
+            // 检查密钥是否配置（后续通过Vercel环境变量注入）
+            const SECRET_ID = process.env.SECRET_ID;
+            const SECRET_KEY = process.env.SECRET_KEY;
+            if (!SECRET_ID || !SECRET_KEY) {
+                alert('API密钥未配置，请联系管理员！');
+                return;
+            }
+
+            // 显示加载动画，隐藏之前的结果
+            const loading = document.getElementById('loading');
+            const changedImg = document.getElementById('changedImg');
+            const changedPlaceholder = document.getElementById('changedPlaceholder');
+            loading.style.display = 'block';
+            changedImg.style.display = 'none';
+            changedPlaceholder.textContent = '生成中...';
+
+            try {
+                // 腾讯云API配置
+                const tencentcloud = window.tencentcloud;
+                const ImageprocessClient = tencentcloud.imageprocess.v20200320.Client;
+                const client = new ImageprocessClient({
+                    credential: { secretId: SECRET_ID, secretKey: SECRET_KEY },
+                    region: "ap-guangzhou", // 固定地域，无需修改
+                    profile: { httpProfile: { endpoint: "imageprocess.tencentcloudapi.com" } }
+                });
+
+                // 计算目标年龄（基础年龄30岁，叠加滑块调整值）
+                const ageAdjust = parseInt(ageSlider.value);
+                const targetAge = 30 + ageAdjust;
+
+                // API请求参数
+                const params = {
+                    Image: base64Img,
+                    Age: targetAge,
+                    RspImgType: "base64"
+                };
+
+                // 调用API
+                const result = await client.AgeInfoProcess(params);
+                const resultBase64 = result.Response.ResultImage;
+                const resultImgSrc = `data:image/jpeg;base64,${resultBase64}`;
+
+                // 显示结果，隐藏加载动画
+                loading.style.display = 'none';
+                changedPlaceholder.style.display = 'none';
+                changedImg.style.display = 'block';
+                changedImg.src = resultImgSrc;
+
+            } catch (error) {
+                // 错误处理
+                loading.style.display = 'none';
+                changedPlaceholder.textContent = '生成失败，请重试！';
+                console.error('生成失败：', error);
+
+                // 常见错误提示
+                if (error.code === 'InvalidParameterValue.Image') {
+                    alert('照片无法识别，请上传清晰的正面人脸照片！');
+                } else if (error.code === 'UnauthorizedOperation') {
+                    alert('API密钥无效或未开通神图AI服务，请检查配置！');
+                } else {
+                    alert('生成失败：' + (error.message || '网络异常，请稍后重试'));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
